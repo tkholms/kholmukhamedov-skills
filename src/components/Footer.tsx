@@ -64,7 +64,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 border-t border-white/10 pt-6 text-center text-xs text-blue-300/50">
-          <p>© 2024–2025 Kholmukhamedov Skills</p>
+          <p>© 2026 Kholmukhamedov Skills</p>
         </div>
       </div>
     </footer>

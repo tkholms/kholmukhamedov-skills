@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useScript } from "@/lib/script-context";
 import { T } from "./T";
@@ -10,6 +11,83 @@ import {
   getCategoryById,
 } from "@/lib/data";
 import { DREYFUS_LABELS } from "@/lib/types";
+
+function ConfirmDialog({
+  message,
+  onConfirm,
+  onCancel,
+}: {
+  message: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+      <div className="mx-4 w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+        <p className="mb-6 text-center text-sm text-slate-700">{message}</p>
+        <div className="flex gap-3">
+          <button
+            onClick={onCancel}
+            className="flex-1 rounded-xl border border-slate-border bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-bg"
+          >
+            <T>Bekor qilish</T>
+          </button>
+          <button
+            onClick={onConfirm}
+            className="flex-1 rounded-xl bg-blue-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-mid"
+          >
+            <T>Ha, koʻrsatish</T>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RevealSection({
+  buttonLabel,
+  confirmMessage,
+  children,
+}: {
+  buttonLabel: string;
+  confirmMessage: string;
+  children: React.ReactNode;
+}) {
+  const [revealed, setRevealed] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+
+  if (revealed) {
+    return <>{children}</>;
+  }
+
+  return (
+    <>
+      <div className="relative">
+        <div className="pointer-events-none select-none blur-sm" aria-hidden="true">
+          {children}
+        </div>
+        <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-slate-100/80 backdrop-blur-[2px]">
+          <button
+            onClick={() => setShowConfirm(true)}
+            className="rounded-xl bg-navy px-6 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:bg-navy-light hover:shadow-xl"
+          >
+            {buttonLabel}
+          </button>
+        </div>
+      </div>
+      {showConfirm && (
+        <ConfirmDialog
+          message={confirmMessage}
+          onConfirm={() => {
+            setRevealed(true);
+            setShowConfirm(false);
+          }}
+          onCancel={() => setShowConfirm(false)}
+        />
+      )}
+    </>
+  );
+}
 
 export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
   const { t } = useScript();
@@ -29,6 +107,10 @@ export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
     exercise.learningOutcomeIds.includes(lo.id)
   );
 
+  const showHints =
+    exercise.dreyfusLevel === "novice" ||
+    exercise.dreyfusLevel === "advanced-beginner";
+
   return (
     <div>
       {/* Header with blue gradient */}
@@ -37,7 +119,6 @@ export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
         style={{ backgroundImage: `linear-gradient(135deg, #0c2340 0%, #163260 100%)` }}
       >
         <div className="mx-auto max-w-4xl px-4 py-8 sm:py-10">
-          {/* Breadcrumb */}
           <nav className="no-print mb-4 flex flex-wrap items-center gap-1.5 text-sm text-blue-300/60">
             <Link
               href="/topshiriqlar"
@@ -148,8 +229,8 @@ export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
           </div>
         </section>
 
-        {/* Hints (scaffolding) */}
-        {exercise.hints.length > 0 && (
+        {/* Hints (scaffolding) — only for novice and advanced-beginner */}
+        {exercise.hints.length > 0 && showHints && (
           <section className="mb-8">
             <h2 className="mb-3 font-serif text-xl font-bold text-navy">
               <T>Yordamchi maslahatlar</T>
@@ -157,29 +238,44 @@ export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
             <p className="mb-3 text-sm text-slate-500">
               <T>
                 {exercise.dreyfusLevel === "novice"
-                  ? "Boshlangʻich daraja — barcha maslahatlar koʻrsatilgan"
-                  : exercise.dreyfusLevel === "advanced-beginner"
-                    ? "Ilgʻor boshlangʻich daraja — ayrim maslahatlar"
-                    : "Bu daraja uchun maslahatlar koʻrsatilmaydi"}
+                  ? "Boshlangʻich daraja — maslahatlar mavjud"
+                  : "Ilgʻor boshlangʻich daraja — ayrim maslahatlar"}
               </T>
             </p>
-            <div className="space-y-3">
-              {exercise.hints.map((hint) => (
-                <div
-                  key={hint.level}
-                  className="rounded-xl border-l-4 border-l-gold bg-amber-50 p-4"
-                >
-                  <div className="mb-1 flex items-center gap-2">
-                    <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                      <T>Maslahat</T> {hint.level}
-                    </span>
+            <RevealSection
+              buttonLabel={t("Maslahatlarni koʻrsatish")}
+              confirmMessage={t("Maslahatlarni koʻrishni xohlaysizmi? Bu sizning mustaqil ishlash imkoniyatingizni kamaytirishi mumkin.")}
+            >
+              <div className="space-y-3">
+                {exercise.hints.map((hint) => (
+                  <div
+                    key={hint.level}
+                    className="rounded-xl border-l-4 border-l-gold bg-amber-50 p-4"
+                  >
+                    <div className="mb-1 flex items-center gap-2">
+                      <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                        <T>Maslahat</T> {hint.level}
+                      </span>
+                    </div>
+                    <p className="text-sm">{t(hint.text)}</p>
+                    <p className="mt-2 text-xs italic text-slate-500">
+                      {t(hint.teacherNote)}
+                    </p>
                   </div>
-                  <p className="text-sm">{t(hint.text)}</p>
-                  <p className="mt-2 text-xs italic text-slate-500">
-                    {t(hint.teacherNote)}
-                  </p>
-                </div>
-              ))}
+                ))}
+              </div>
+            </RevealSection>
+          </section>
+        )}
+
+        {/* For higher levels — no hints section at all */}
+        {exercise.hints.length > 0 && !showHints && (
+          <section className="mb-8">
+            <h2 className="mb-3 font-serif text-xl font-bold text-navy">
+              <T>Yordamchi maslahatlar</T>
+            </h2>
+            <div className="rounded-2xl border border-slate-border bg-slate-bg p-6 text-center text-sm text-slate-500">
+              <T>Bu daraja uchun maslahatlar koʻrsatilmaydi — mustaqil ishlash talab etiladi</T>
             </div>
           </section>
         )}
@@ -265,38 +361,43 @@ export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
           </section>
         )}
 
-        {/* Worked example */}
+        {/* Worked example — hidden behind curtain with confirmation */}
         {exercise.workedExample && (
           <section className="mb-8">
             <h2 className="mb-3 font-serif text-xl font-bold text-navy">
               <T>Namuna yechim</T>
             </h2>
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-              {exercise.workedExample.split("\n").map((line, i) => {
-                if (line.startsWith("## ")) {
+            <RevealSection
+              buttonLabel={t("Namuna yechimni koʻrsatish")}
+              confirmMessage={t("Namuna yechimni koʻrishni xohlaysizmi? Avval mustaqil yechishga harakat qiling.")}
+            >
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
+                {exercise.workedExample.split("\n").map((line, i) => {
+                  if (line.startsWith("## ")) {
+                    return (
+                      <h3 key={i} className="mb-3 text-base font-semibold text-emerald-900">
+                        {t(line.replace("## ", ""))}
+                      </h3>
+                    );
+                  }
+                  if (line.startsWith("|")) {
+                    return (
+                      <p key={i} className="font-mono text-xs">
+                        {t(line)}
+                      </p>
+                    );
+                  }
+                  if (line.trim() === "") {
+                    return <div key={i} className="h-2" />;
+                  }
                   return (
-                    <h3 key={i} className="mb-3 text-base font-semibold text-emerald-900">
-                      {t(line.replace("## ", ""))}
-                    </h3>
-                  );
-                }
-                if (line.startsWith("|")) {
-                  return (
-                    <p key={i} className="font-mono text-xs">
+                    <p key={i} className="mb-1 text-sm text-emerald-900">
                       {t(line)}
                     </p>
                   );
-                }
-                if (line.trim() === "") {
-                  return <div key={i} className="h-2" />;
-                }
-                return (
-                  <p key={i} className="mb-1 text-sm text-emerald-900">
-                    {t(line)}
-                  </p>
-                );
-              })}
-            </div>
+                })}
+              </div>
+            </RevealSection>
           </section>
         )}
 
