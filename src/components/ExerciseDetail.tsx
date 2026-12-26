@@ -89,6 +89,70 @@ function RevealSection({
   );
 }
 
+function HintItem({
+  hint,
+  index,
+  isLast,
+  t,
+}: {
+  hint: { level: number; text: string; teacherNote: string };
+  index: number;
+  isLast: boolean;
+  t: (s: string) => string;
+}) {
+  const [revealed, setRevealed] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+
+  return (
+    <>
+      {revealed ? (
+        <div className="rounded-xl border-l-4 border-l-gold bg-amber-50 p-4">
+          <div className="mb-1 flex items-center gap-2">
+            <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+              <T>Maslahat</T> {hint.level}
+            </span>
+          </div>
+          <p className="text-sm">{t(hint.text)}</p>
+          <p className="mt-2 text-xs italic text-slate-500">
+            {t(hint.teacherNote)}
+          </p>
+        </div>
+      ) : (
+        <div className="relative">
+          <div className="pointer-events-none select-none blur-sm" aria-hidden="true">
+            <div className="rounded-xl border-l-4 border-l-gold bg-amber-50 p-4">
+              <div className="mb-1">
+                <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                  <T>Maslahat</T> {hint.level}
+                </span>
+              </div>
+              <p className="text-sm">{t(hint.text)}</p>
+            </div>
+          </div>
+          <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-slate-100/80 backdrop-blur-[2px]">
+            <button
+              onClick={() => setShowConfirm(true)}
+              className="rounded-xl bg-navy px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-all hover:bg-navy-light hover:shadow-xl"
+            >
+              {t("Maslahat")} {hint.level} {t("ni koʻrsatish")}
+            </button>
+          </div>
+        </div>
+      )}
+      {showConfirm && (
+        <ConfirmDialog
+          message={t(`Maslahat ${hint.level} ni koʻrishni xohlaysizmi? Avval mustaqil yechishga harakat qiling.`)}
+          onConfirm={() => {
+            setRevealed(true);
+            setShowConfirm(false);
+          }}
+          onCancel={() => setShowConfirm(false)}
+        />
+      )}
+    </>
+  );
+}
+
 export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
   const { t } = useScript();
   const exercise = getExerciseById(exerciseId);
@@ -229,7 +293,7 @@ export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
           </div>
         </section>
 
-        {/* Hints (scaffolding) — only for novice and advanced-beginner */}
+        {/* Hints (scaffolding) — only for novice and advanced-beginner, one by one */}
         {exercise.hints.length > 0 && showHints && (
           <section className="mb-8">
             <h2 className="mb-3 font-serif text-xl font-bold text-navy">
@@ -242,29 +306,17 @@ export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
                   : "Ilgʻor boshlangʻich daraja — ayrim maslahatlar"}
               </T>
             </p>
-            <RevealSection
-              buttonLabel={t("Maslahatlarni koʻrsatish")}
-              confirmMessage={t("Maslahatlarni koʻrishni xohlaysizmi? Bu sizning mustaqil ishlash imkoniyatingizni kamaytirishi mumkin.")}
-            >
-              <div className="space-y-3">
-                {exercise.hints.map((hint) => (
-                  <div
-                    key={hint.level}
-                    className="rounded-xl border-l-4 border-l-gold bg-amber-50 p-4"
-                  >
-                    <div className="mb-1 flex items-center gap-2">
-                      <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                        <T>Maslahat</T> {hint.level}
-                      </span>
-                    </div>
-                    <p className="text-sm">{t(hint.text)}</p>
-                    <p className="mt-2 text-xs italic text-slate-500">
-                      {t(hint.teacherNote)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </RevealSection>
+            <div className="space-y-3">
+              {exercise.hints.map((hint, idx) => (
+                <HintItem
+                  key={hint.level}
+                  hint={hint}
+                  index={idx}
+                  isLast={idx === exercise.hints.length - 1}
+                  t={t}
+                />
+              ))}
+            </div>
           </section>
         )}
 
